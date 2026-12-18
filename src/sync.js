@@ -31,13 +31,17 @@ let timer = null
 async function collectChanges() {
   const since = get(K_LOCAL)
   const newer = (r) => !since || (r.updatedAt ?? '') > since
-  const [exercises, plans, workouts, deleted] = await Promise.all([
+  const [exercises, plans, workouts, deleted, measurements, metrics] = await Promise.all([
     db.exercises.toArray(),
     db.plans.toArray(),
     db.workouts.toArray(),
     db.deleted.toArray(),
+    db.measurements.toArray(),
+    db.metrics.toArray(),
   ])
   return {
+    measurements: measurements.filter(newer),
+    metrics: metrics.filter(newer),
     exercises: exercises.filter((e) => e.userChanged && newer(e)),
     plans: plans.filter(newer),
     workouts: workouts.filter((w) => w.endedAt && newer(w)),
@@ -47,16 +51,16 @@ async function collectChanges() {
 
 export async function countPending() {
   const c = await collectChanges()
-  return c.exercises.length + c.plans.length + c.workouts.length + c.deleted.length
+  return c.exercises.length + c.plans.length + c.workouts.length + c.deleted.length + c.measurements.length + c.metrics.length
 }
 
 // Wijzigingen van de server toepassen. Nieuwste wijziging wint (op updatedAt).
 export async function applyRemote(res) {
   applying = true
   try {
-    await db.transaction('rw', db.exercises, db.plans, db.workouts, db.deleted, async () => {
+    await db.transaction('rw', db.exercises, db.plans, db.workouts, db.measurements, db.metrics, db.deleted, async () => {
       const tomb = new Map((await db.deleted.toArray()).map((d) => [d.key, d]))
-      const tables = { exercises: db.exercises, plans: db.plans, workouts: db.workouts }
+      const tables = { exercises: db.exercises, plans: db.plans, workouts: db.workouts, measurements: db.measurements, metrics: db.metrics }
 
       for (const d of res.deleted ?? []) {
         const table = tables[d.collection]
@@ -69,7 +73,7 @@ export async function applyRemote(res) {
         }
       }
 
-      for (const name of ['exercises', 'plans', 'workouts']) {
+      for (const name of ['exercises', 'plans', 'workouts', 'measurements', 'metrics']) {
         for (const r of res[name] ?? []) {
           const local = await tables[name].get(r.id)
           const t = tomb.get(`${name}:${r.id}`)
@@ -102,6 +106,12 @@ async function doSync() {
   }
   await applyRemote(res)
   localStorage.setItem(K_SERVER, res.cursor)
+  // Een verouderd Drive-script kent de lichaamsmetingen niet en negeert ze. Dan blijven ze 'te versturen'.
+  if ((res.v ?? 1) < 2) {
+    const e = new Error('old-script')
+    e.code = 'old-script'
+    throw e
+  }
   localStorage.setItem(K_LOCAL, startedLocal)
   const last = nowIso()
   localStorage.setItem(K_LAST, last)
@@ -124,6 +134,9 @@ async function runOnce() {
     } else if (code === 'auth') {
       syncState.status = 'error'
       syncState.error = 'Het wachtwoord klopt niet meer. Log opnieuw in.'
+    } else if (code === 'old-script') {
+      syncState.status = 'error'
+      syncState.error = 'Het Drive-script is verouderd, lichaamsmetingen worden nog niet bewaard in Drive. Plak de nieuwe Code.gs (zie docs/DRIVE-INSTELLEN.md).'
     } else if (code === 'locked') {
       syncState.status = 'error'
       syncState.error = 'Te veel foute pogingen. Probeer het over een kwartier opnieuw.'
@@ -170,7 +183,7 @@ function schedule(ms = 5000) {
 export function startSync() {
   if (!active) return
   syncNow()
-  for (const t of [db.exercises, db.plans, db.workouts, db.deleted]) {
+  for (const t of [db.exercises, db.plans, db.workouts, db.measurements, db.metrics, db.deleted]) {
     for (const ev of ['creating', 'updating', 'deleting']) t.hook(ev, () => { if (!applying) setTimeout(schedule, 0) })
   }
   window.addEventListener('online', () => syncNow())

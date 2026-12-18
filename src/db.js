@@ -44,6 +44,14 @@ db.version(3)
       }),
   )
 
+// Versie 4: lichaamsmetingen.
+// - measurements: één document per datum (id = 'm-JJJJ-MM-DD') met alle waarden van die dag
+// - metrics: eigen metingen die je zelf toevoegt (naam en eenheid)
+db.version(4).stores({
+  measurements: 'id, date',
+  metrics: 'id',
+})
+
 // Verhoog dit getal als de startlijst oefeningen verandert, dan wordt ze opnieuw ingeladen.
 // Oefeningen die jij aangepast hebt, worden nooit overschreven.
 export const SEED_VERSION = 3
@@ -207,6 +215,37 @@ export async function addTombstone(collection, id) {
 }
 
 // Alles wat van jou is, als één bestand (back-up).
+// Lichaamsmetingen: één document per datum. Opnieuw opslaan op dezelfde datum vervangt de waarden.
+export const measurementId = (date) => `m-${date}`
+
+export async function saveMeasurement(entry) {
+  const record = {
+    id: measurementId(entry.date),
+    date: entry.date,
+    values: { ...entry.values },
+    note: entry.note ?? '',
+    updatedAt: nowIso(),
+  }
+  await db.transaction('rw', db.measurements, db.deleted, async () => {
+    await db.measurements.put(record)
+    await db.deleted.delete(`measurements:${record.id}`) // eerder verwijderd en nu opnieuw ingevuld
+  })
+  return record
+}
+
+export async function deleteMeasurement(id) {
+  await db.transaction('rw', db.measurements, db.deleted, async () => {
+    await db.measurements.delete(id)
+    await addTombstone('measurements', id)
+  })
+}
+
+export async function saveMetric(m) {
+  const record = { id: m.id ?? uuid(), name: m.name.trim(), unit: m.unit, archived: !!m.archived, updatedAt: nowIso() }
+  await db.metrics.put(record)
+  return record
+}
+
 export async function exportAll() {
   return {
     app: 'GymLog',
@@ -215,5 +254,7 @@ export async function exportAll() {
     exercises: (await db.exercises.toArray()).filter((e) => e.userChanged),
     plans: await db.plans.toArray(),
     workouts: await db.workouts.toArray(),
+    measurements: await db.measurements.toArray(),
+    metrics: await db.metrics.toArray(),
   }
 }

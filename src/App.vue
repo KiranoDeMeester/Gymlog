@@ -19,7 +19,8 @@ const navItems = routes.filter((r) => r.meta.nav !== false)
     >
       <div class="hidden md:block px-5 py-5 text-xl font-bold text-orange-500">GymLog</div>
       <ul class="flex md:flex-col justify-around md:justify-start md:gap-1 md:px-3">
-        <li v-for="r in navItems" :key="r.name" class="flex-1 md:flex-none">
+        <!-- Instellingen staat op gsm niet in de balk (te weinig plaats), maar via het tandwiel op de startpagina -->
+        <li v-for="r in navItems" :key="r.name" class="flex-1 md:flex-none" :class="{ 'hidden md:block': r.meta.desktopOnly }">
           <RouterLink
             :to="r.path"
             class="flex flex-col md:flex-row items-center gap-0.5 md:gap-3 px-1 py-2 md:px-3 md:py-2.5

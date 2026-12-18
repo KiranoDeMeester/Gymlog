@@ -42,7 +42,10 @@ async function startEmpty() {
 
 <template>
   <section class="max-w-2xl">
-    <h1 class="text-2xl font-bold">Hey {{ greeting }}</h1>
+    <div class="flex items-center justify-between">
+      <h1 class="text-2xl font-bold">Hey {{ greeting }}</h1>
+      <RouterLink :to="{ name: 'instellingen' }" class="md:hidden text-xl" aria-label="Instellingen">⚙️</RouterLink>
+    </div>
 
     <RouterLink
       v-if="active"

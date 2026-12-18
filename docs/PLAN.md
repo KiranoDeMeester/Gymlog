@@ -43,6 +43,8 @@ Alle records hebben een `uuid` die de app zelf maakt, en `updated_at`. Dat is no
 - **plans** (schema's): één document per schema: `name`, `description`, `days[]`. Elke dag heeft `id`, `name` en `exercises[]`, en elke oefening daarin heeft `id`, `exerciseId`, `targetSets`, `targetMin`, `targetMax` (reps, of seconden bij `measure = time`) en `notes`. De volgorde van dagen en oefeningen is de volgorde in de lijst. Dit is bewust één document en geen losse tabellen: een schema wordt altijd in zijn geheel bewerkt, het past in één Drive-bestand, en een training bewaart zelf een kopie van wat er gedaan is.
 - **workouts** (een gedane training): ook één document per training, met de oefeningen en sets erin: `planId`, `planName`, `dayId`, `dayName`, `startedAt`, `endedAt` (leeg = bezig), `notes` en `exercises[]`. Elke oefening in de training bewaart een kopie van `name`, `type` en `measure` (zodat de geschiedenis klopt als je de oefening later aanpast), `status` (pending | done | skipped), `replacesExerciseId` (nullable, als je een geplande oefening vervangt), `target` (`{sets, min, max}` of leeg) en `sets[]`.
 - **sets** (in de training): `weightKg` (nullable: bij calisthenics is dit extra gewicht), `reps` (leeg bij tijdsoefeningen), `seconds` (alleen bij tijdsoefeningen), `rpe` (nullable), `note`, `isWarmup`, `done`. Bij het afronden verdwijnen sets die niet afgevinkt zijn.
+- **measurements** (lichaamsmetingen): één document per datum, `id` = `m-JJJJ-MM-DD`, met `date`, `values` (sleutel naar getal, bv. `weight`, `waist`, `bicepL`, of `custom:<id>`) en `note`. Je vult alleen in wat je gemeten hebt. Opnieuw opslaan op dezelfde datum vervangt de waarden. Vaste lijst: gewicht (kg), vetpercentage, nek, schouders, borst, taille, buik, heupen, biceps links en rechts (gespannen), onderarm, bovenbeen en kuit (links en rechts), alles in cm.
+- **metrics** (eigen metingen): `id`, `name`, `unit` (cm, mm, kg of %), `archived`. Verbergen in plaats van verwijderen, zodat oude waarden en grafieken blijven bestaan.
 - **deleted** (grafstenen): `key` (`plans:<id>`), `collection`, `id`, `updatedAt`. Nodig zodat een verwijdering ook op het andere toestel aankomt.
 
 Persoonlijke records worden berekend uit `sets`, niet apart opgeslagen.
@@ -87,7 +89,8 @@ Per oefening (opwarmsets tellen niet mee):
 4. **Klaar:** Geschiedenis, vorige sessie en doelen tonen
 5. **Klaar:** Synchronisatie met Google Drive (Apps Script), profielen en wachtwoord
 6. **Klaar:** Persoonlijke records en grafieken
-7. **Klaar:** Afwerking, tests en online zetten (zie docs/DRIVE-INSTELLEN.md)
+7. **Klaar:** Afwerking, tests en online zetten
+8. **Klaar:** Lichaam-tabblad: snelle weging (met gemiddelde over 7 dagen in de grafiek), alle omtrekken, eigen metingen, grafiek per meting met periodekeuze, synchronisatie en back-up. Bewust zonder uitleg over meten en zonder foto's. (zie docs/DRIVE-INSTELLEN.md)
 
 ## 8. Open punten voor later
 

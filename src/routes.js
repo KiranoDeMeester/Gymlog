@@ -3,6 +3,8 @@ import WorkoutView from './views/WorkoutView.vue'
 import HistoryView from './views/HistoryView.vue'
 import HistoryDetailView from './views/HistoryDetailView.vue'
 import ProgressView from './views/ProgressView.vue'
+import BodyView from './views/BodyView.vue'
+import BodyEntryView from './views/BodyEntryView.vue'
 import SettingsView from './views/SettingsView.vue'
 import ExercisesView from './views/ExercisesView.vue'
 import ExerciseDetailView from './views/ExerciseDetailView.vue'
@@ -51,9 +53,17 @@ export const routes = [
     meta: { title: 'Voortgang', icon: '📈' },
   },
   {
+    path: '/lichaam',
+    name: 'lichaam',
+    component: BodyView,
+    meta: { title: 'Lichaam', icon: '📏' },
+  },
+  { path: '/lichaam/nieuw', name: 'lichaam-nieuw', component: BodyEntryView, meta: { nav: false } },
+  { path: '/lichaam/:date', name: 'lichaam-datum', component: BodyEntryView, meta: { nav: false } },
+  {
     path: '/instellingen',
     name: 'instellingen',
     component: SettingsView,
-    meta: { title: 'Instellingen', icon: '⚙️' },
+    meta: { title: 'Instellingen', icon: '⚙️', desktopOnly: true },
   },
 ]

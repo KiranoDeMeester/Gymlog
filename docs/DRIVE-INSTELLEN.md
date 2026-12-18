@@ -32,6 +32,14 @@ Dit doe je één keer, ongeveer 10 minuten. De mappen **GymLog / Kirano** en **G
 
 > Pas je het script later aan, dan moet je opnieuw **Implementeren → Implementaties beheren → bewerken → Nieuwe versie**. Anders blijft de oude versie draaien. Het adres blijft dan hetzelfde.
 
+## Het script bijwerken (na een nieuwe versie van de app)
+
+Soms verandert `apps-script/Code.gs`, bv. voor de lichaamsmetingen (versie 2). De app meldt in **Instellingen** dat het script verouderd is. Zo werk je het bij:
+
+1. Open het script op script.google.com, selecteer alle code en vervang ze door de nieuwe `Code.gs`.
+2. Zet je twee wachtwoorden opnieuw bovenaan (de `folderId`'s blijven gelijk).
+3. **Implementeren → Implementaties beheren →** potlood **→ Versie: Nieuwe versie → Implementeren**. Het adres blijft hetzelfde.
+
 ## 3. Het adres in de app zetten
 
 Open `src/config.js` en plak het adres tussen de aanhalingstekens:

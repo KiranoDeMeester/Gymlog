@@ -18,7 +18,8 @@ var LOCK_SECONDS = 900;     // ...dan 15 minuten geblokkeerd
 // =======================
 
 var LIBRARY = 'library.json';
-var COLLECTIONS = ['exercises', 'plans'];
+var API_VERSION = 2;        // versie 2: ook lichaamsmetingen
+var COLLECTIONS = ['exercises', 'plans', 'measurements', 'metrics'];
 
 function doGet() {
   return json_({ ok: true, app: 'GymLog' });
@@ -60,8 +61,7 @@ function doPost(e) {
 function sync_(folderId, since, push) {
   var folder = DriveApp.getFolderById(folderId);
   var lib = readJson_(folder, LIBRARY, null) || {};
-  lib.exercises = lib.exercises || {};
-  lib.plans = lib.plans || {};
+  COLLECTIONS.forEach(function (name) { lib[name] = lib[name] || {}; });
   lib.deleted = lib.deleted || {};
   lib.workoutIndex = lib.workoutIndex || {}; // workoutId -> 'JJJJ-MM'
   lib.bundles = lib.bundles || {};           // 'JJJJ-MM' -> laatste wijziging (serverklok)
@@ -162,7 +162,8 @@ function sync_(folderId, since, push) {
   // 3. wat de app nog niet heeft, terugsturen
   var newer = function (r) { return !since || (r._s || '') > since; };
   var strip = function (r) { var c = {}; for (var k in r) if (k !== '_s') c[k] = r[k]; return c; };
-  var out = { ok: true, cursor: cursor, exercises: [], plans: [], workouts: [], deleted: [] };
+  var out = { ok: true, v: API_VERSION, cursor: cursor, workouts: [], deleted: [] };
+  COLLECTIONS.forEach(function (name) { out[name] = []; });
   COLLECTIONS.forEach(function (name) {
     Object.keys(lib[name]).forEach(function (id) { if (newer(lib[name][id])) out[name].push(strip(lib[name][id])); });
   });

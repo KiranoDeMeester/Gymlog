@@ -50,4 +50,4 @@ Vue 3, Vite, Tailwind CSS, Vue Router, Dexie (lokale opslag), Chart.js, vite-plu
 
 ## Voortgang
 
-Alle fasen (0 tot 7) zijn klaar: oefeningen, schema's, training loggen (ook op tijd), geschiedenis, records en grafieken, Drive-synchronisatie en profielen met wachtwoord.
+Alle fasen (0 tot 8) zijn klaar: oefeningen, schema's, training loggen (ook op tijd), geschiedenis, records en grafieken, Drive-synchronisatie, profielen met wachtwoord en lichaamsmetingen (gewicht, omtrekken, eigen metingen).

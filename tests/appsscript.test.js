@@ -87,3 +87,30 @@ test('mappen van Kirano en Nico zijn gescheiden', () => {
   assert.ok(folders.F_K.files['library.json'])
   assert.equal(folders.F_N.files['library.json'], undefined)
 })
+
+const meas = (date, n, values = { weight: 82 }) => ({ id: `m-${date}`, date, values, note: '', updatedAt: T(n) })
+
+test('lichaamsmetingen en eigen metingen synchroniseren, met versienummer 2', () => {
+  const { call } = makeEnv()
+  const a = call(sync({ measurements: [meas('2026-12-01', 1)], metrics: [{ id: 'c1', name: 'Huidplooi', unit: 'mm', updatedAt: T(1) }] }))
+  assert.equal(a.v, 2)
+  const b = call(sync({}, ''))
+  assert.deepEqual(b.measurements.map((m) => m.id), ['m-2026-12-01'])
+  assert.deepEqual(b.metrics.map((m) => m.name), ['Huidplooi'])
+  // nieuwste wint
+  call(sync({ measurements: [meas('2026-12-01', 5, { weight: 81 })] }))
+  call(sync({ measurements: [meas('2026-12-01', 3, { weight: 90 })] }))
+  assert.equal(call(sync({}, '')).measurements[0].values.weight, 81)
+})
+
+test('een verwijderde meting verdwijnt overal en kan opnieuw ingevuld worden', () => {
+  const { call } = makeEnv()
+  call(sync({ measurements: [meas('2026-12-01', 1)] }))
+  const first = call(sync({}, ''))
+  call(sync({ deleted: [{ key: 'measurements:m-2026-12-01', collection: 'measurements', id: 'm-2026-12-01', updatedAt: T(2) }] }))
+  const r = call(sync({}, first.cursor))
+  assert.deepEqual(r.deleted.map((d) => d.key), ['measurements:m-2026-12-01'])
+  assert.equal(call(sync({}, '')).measurements.length, 0)
+  call(sync({ measurements: [meas('2026-12-01', 6, { weight: 79 })] }))
+  assert.equal(call(sync({}, '')).measurements[0].values.weight, 79)
+})
